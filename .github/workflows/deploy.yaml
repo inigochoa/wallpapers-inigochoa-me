@@ -1,0 +1,43 @@
+name: Build and Deploy
+
+# This repository does not host source code. It only builds the Astro site
+# whose source lives on Codeberg and publishes the result to GitHub Pages.
+# The build is triggered by hand from the Actions tab, never automatically.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Avoid overlapping deployments if the workflow is triggered again before
+# a previous run has finished.
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Clone site source from Codeberg
+        run: |
+          git clone --depth 1 https://codeberg.org/inigochoa/wallpapers-inigochoa-me.git site
+
+      - name: Build Astro site
+        uses: withastro/action@v6
+        with:
+          package-manager: pnpm@latest
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
